@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views';
+
+/* Admin panel theme — shares the brand palette with the public website. */
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-logo: 'Poppins', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
+
+    --color-brand-50: #eef3ff;
+    --color-brand-100: #dbe5ff;
+    --color-brand-300: #93abf5;
+    --color-brand-500: #2f5bd8;
+    --color-brand-600: #1f45b8;
+    --color-brand-700: #1a3891;
+    --color-brand-800: #132a6b;
+    --color-brand-900: #0b1f4b;
+
+    --color-accent-50: #fff4ed;
+    --color-accent-100: #ffe5d3;
+    --color-accent-500: #fb6c1e;
+    --color-accent-600: #e05510;
+    --color-accent-700: #ba420d;
+}

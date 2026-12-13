@@ -1,0 +1,103 @@
+# Local development stack — mirrors the apnikhareedari setup.
+# Ports are offset so both projects can run at the same time:
+#   website/admin http://localhost:8100   Vite dev  http://localhost:5174
+#   MySQL         localhost:3317          MailHog   http://localhost:8026
+name: getrider
+
+services:
+  app:
+    build:
+      context: ./docker/php
+    container_name: gr_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - gr
+
+  webserver:
+    image: nginx:stable-alpine
+    container_name: gr_webserver
+    restart: unless-stopped
+    ports:
+      - "8100:80"
+    volumes:
+      - ./backend:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - gr
+    # Warms OPcache after a restart so the first real visitor doesn't pay for it.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/api/v1/site"]
+      interval: 10s
+      timeout: 8s
+      retries: 3
+      start_period: 5s
+
+  mysql:
+    image: mysql:8.0
+    container_name: gr_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: getrider
+      MYSQL_USER: gr_user
+      MYSQL_PASSWORD: gr_password
+      MYSQL_ROOT_PASSWORD: gr_root_password
+    ports:
+      - "3317:3306"
+    volumes:
+      - gr_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pgr_root_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - gr
+
+  mailhog:
+    image: mailhog/mailhog
+    container_name: gr_mailhog
+    restart: unless-stopped
+    ports:
+      - "1026:1025"
+      - "8026:8025"
+    networks:
+      - gr
+
+  frontend:
+    image: node:22-alpine
+    container_name: gr_frontend
+    restart: unless-stopped
+    working_dir: /app
+    command: sh -c "npm install && npm run dev"
+    environment:
+      VITE_BACKEND_URL: http://webserver
+      VITE_DOCKER: "1"
+    ports:
+      - "5174:5173"
+    volumes:
+      - ./frontend:/app
+      # `npm run build` writes into ../backend/public/site, so the backend is mounted too.
+      - ./backend:/backend
+      # Linux node_modules live in named volumes: Windows-installed native
+      # binaries (esbuild, rollup, tailwind) don't run inside the container.
+      - gr_frontend_node_modules:/app/node_modules
+      - gr_backend_node_modules:/backend/node_modules
+    networks:
+      - gr
+
+networks:
+  gr:
+    driver: bridge
+
+volumes:
+  gr_mysql_data:
+  gr_frontend_node_modules:
+  gr_backend_node_modules:
